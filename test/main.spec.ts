@@ -21,7 +21,7 @@ describe('readIniFile', () => {
             }
             return value;
         });
-        expect(result.DB_PORT).toEqual(123);
+        expect(result['DB_PORT']).toEqual(123);
         expect(result['my-section']['extra.value']).toEqual(567);
     });
     it('must handle verbose syntax', () => {
@@ -40,5 +40,21 @@ describe('readIniFile', () => {
                 fourth: '4'
             }
         });
+    });
+    it('must handle unknown types', () => {
+        const result = readIniFile(`${inputsFolder}/complex.ini`);
+        expect(result['DB_PORT']).toEqual('123');
+        expect(result['special'].msg).toEqual('world');
+    });
+    it('must handle all templated types', () => {
+        type complexType = {
+            DB_PORT: string,
+            special: {
+                msg: string
+            }
+        };
+        const result = readIniFile<complexType>(`${inputsFolder}/complex.ini`);
+        expect(result.DB_PORT).toEqual('123');
+        expect(result.special.msg).toEqual('world');
     });
 });
