@@ -14,8 +14,22 @@ describe('readIniFile', () => {
         const result = readIniFile(`${inputsFolder}/complex.ini`);
         expect(result['my-section']).toEqual({'extra.value': '567', 'one-more': 'hello'});
     });
-    it('must convert values', () => {
+    it('must convert untyped values', () => {
         const result = readIniFile(`${inputsFolder}/complex.ini`, ({key, value}) => {
+            if (key === 'DB_PORT' || key === 'extra.value') {
+                return Number(value);
+            }
+            return value;
+        });
+        expect(result['DB_PORT']).toEqual(123);
+        expect(result['my-section']['extra.value']).toEqual(567);
+    });
+    it('must convert typed values', () => {
+        type complexType = {
+            DB_PORT: number,
+            'extra.value': number
+        };
+        const result = readIniFile<complexType>(`${inputsFolder}/complex.ini`, ({key, value}) => {
             if (key === 'DB_PORT' || key === 'extra.value') {
                 return Number(value);
             }

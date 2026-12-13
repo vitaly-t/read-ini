@@ -13,7 +13,7 @@ export type INI_Section = { name: string, alias?: string };
  *
  * Note that `section` is `undefined` when it is global.
  */
-export type INI_ConvertCB<T> = (cb: { key: string, value: string, section?: INI_Section }) => T;
+export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Section }) => T;
 
 /**
  * Parses an `.ini` or `.env` content, with an optional value-type converter.
@@ -40,7 +40,7 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
     for (const a of lines) {
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
-            const key = m[1], value = m[2];
+            const key = m[1] as keyof T, value = m[2];
             root[key] = typeof cb === 'function' ? cb({key, value, section}) : value;
         } else {
             const s = a.match(/\[\s*([\w$.-]+)\s*("(.*)")?\s*]/);
