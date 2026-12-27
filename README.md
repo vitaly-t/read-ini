@@ -92,6 +92,48 @@ Optional section aliases are supported: `[section "alias"]`, and those simply re
 Section name `global` is reserved (case-insensitive), to inject variables into the global scope from anywhere inside an
 INI file. The same works for any section with `global` as alias.
 
+### Environment Variables
+
+Quite often you may need key-values reference environment variables, like in case of security-sensitive parameters.  
+
+Below is an example of replacing such values from the environment variables. It specifically uses Windows `%name%` notation
+rather than Linux `$name` one, as Windows one is less conflict-prone (it wraps name from both sides). 
+
+```ts
+/**
+ * Replaces every environment variable tag of %name% with the value from `process.env`
+ *
+ * It throws when the variable is `undefined`.
+ */
+export function replaceEnvVariables(txt: string): string {
+    return txt.replace(/%(\w+)%/g, (s, name) => {
+        const value = process.env[name];
+        if (value === undefined) {
+            throw new Error(`Environment variable "${name}" not set.`);
+        }
+        return value;
+    });
+}
+```
+
+**Input:**
+
+```ini
+SFTP_SRV = %APP_SFTP_SERVER%
+SFTP_USR = %APP_SFTP_USER%
+SFTP_PWD = %APP_SFTP_PASSWORD%
+
+REGULAR = Regular Text
+```
+
+**Reading + parsing + replacing environment variables:**
+
+```ts
+const result = readIniFile('./input.ini', ({value}) => {
+    return replaceEnvVariables(value);
+});
+```
+
 [readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L36
 
 [readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L79

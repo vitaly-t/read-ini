@@ -1,6 +1,6 @@
 {
   "name": "read-ini",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Read and parse INI or ENV files",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
