@@ -77,6 +77,12 @@ readIniFile('./file.ini', ({key, value, section}) => {
 }
 ```
 
+### Value Resolution
+
+Repeated keys-values simply overwrite preceding values.
+
+Repeated sections are automatically extended with new key-values, while overwriting the ones repeated.
+
 ### Section Aliases
 
 Optional section aliases are supported: `[section "alias"]`, and those simply replace the section name.
