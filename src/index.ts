@@ -51,6 +51,9 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
                     root = result;
                     section = undefined;
                 } else {
+                    if (name === '__proto__' || name === 'prototype' || name === 'constructor') {
+                        continue; // skip, to prevent Object type pollution
+                    }
                     root = result[name] ??= {};
                 }
             }
