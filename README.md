@@ -16,7 +16,7 @@ $ npm i read-ini
 The API contains just two functions:
 
 * [readIni] - takes `.ini`/`.env`-like text content, parses it and returns a JSON object.
-* [readIniFile] - synchronously reads a text file and then forwards to [readIni].
+* [readIniFile] - synchronously reads a text file and then forwards text into [readIni].
 
 The library supports sections, with aliases, but without nesting.
 
@@ -86,20 +86,6 @@ Optional section aliases are supported: `[section "alias"]`, and those simply re
 Section name `global` is reserved (case-insensitive), to inject variables into the global scope from anywhere inside an
 INI file. The same works for any section with `global` as alias.
 
-### Environment Variables
-
-To set environment variables from the output, you can use this helper:
-
-```ts
-function setEnvironmentVars(vars: { [name: string]: any }): void {
-    for (const [name, value] of Object.entries(vars)) {
-        if (typeof value !== 'object') {
-            process.env[name] = value;
-        }
-    }
-}
-```
-
 [readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L36
 
-[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L72
+[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L79
