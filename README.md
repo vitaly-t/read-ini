@@ -94,7 +94,7 @@ INI file. The same works for any section with `global` as alias.
 
 ### Environment Variables
 
-Quite often you may need key-values reference environment variables, like in case of security-sensitive parameters.  
+Quite often you may need key-values to reference environment variables, like in case of security-sensitive parameters.  
 
 Below is an example of replacing such values from the environment variables. It specifically uses Windows `%name%` notation
 rather than Linux `$name` one, as Windows one is less conflict-prone (it wraps name from both sides). 
@@ -119,14 +119,14 @@ export function replaceEnvVariables(txt: string): string {
 **Input:**
 
 ```ini
-SFTP_SRV = %APP_SFTP_SERVER%
-SFTP_USR = %APP_SFTP_USER%
-SFTP_PWD = %APP_SFTP_PASSWORD%
+SFTP_SRV = %SFTP_SERVER%
+SFTP_USR = %SFTP_USER%
+SFTP_PWD = %SFTP_PASSWORD%
 
-REGULAR = Regular Text
+ERR_MSG = Connection %SFTP_SERVER%@%SFTP_USER% has failed 
 ```
 
-**Reading + parsing + replacing environment variables:**
+**Reading & Parsing:**
 
 ```ts
 const result = readIniFile('./input.ini', ({value}) => {
