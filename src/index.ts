@@ -15,6 +15,11 @@ export type INI_Section = { name: string, alias?: string };
  */
 export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Section }) => T;
 
+// Creates an own data property, safe for names like `__proto__`.
+function define(target: object, name: string, value: any) {
+    Object.defineProperty(target, name, {value, enumerable: true, writable: true, configurable: true});
+}
+
 /**
  * Parses an `.ini` or `.env` content, with an optional value-type converter.
  *
@@ -41,7 +46,7 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
             const key = m[1] as keyof T, value = m[2];
-            root[key] = typeof cb === 'function' ? cb({key, value, section}) : value;
+            define(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
         } else {
             const s = a.match(/\[\s*([\w$.-]+)\s*("(.*)")?\s*]/);
             if (s) {
@@ -51,10 +56,14 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
                     root = result;
                     section = undefined;
                 } else {
-                    if (name === '__proto__' || name === 'prototype' || name === 'constructor') {
-                        continue; // skip, to prevent Object type pollution
+                    // only reuse own sections, never inherited members (like toString) or scalars
+                    const existing = Object.hasOwn(result, name) ? result[name] : undefined;
+                    if (existing !== null && typeof existing === 'object') {
+                        root = existing;
+                    } else {
+                        root = {};
+                        define(result, name, root);
                     }
-                    root = result[name] ??= {};
                 }
             }
         }
