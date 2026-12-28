@@ -106,7 +106,7 @@ rather than Linux `$name` one, as Windows one is less conflict-prone (it wraps n
  *
  * It throws when the variable is `undefined`.
  */
-export function replaceEnvVariables(txt: string): string {
+function replaceEnvVariables(txt: string): string {
     return txt.replace(/%(\w+)%/g, (s, name) => {
         const value = process.env[name];
         if (value === undefined) {
