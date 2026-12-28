@@ -3,7 +3,7 @@
 [![ci](https://github.com/vitaly-t/read-ini/actions/workflows/ci.yml/badge.svg)](https://github.com/vitaly-t/read-ini/actions/workflows/ci.yml)
 [![Node Version](https://img.shields.io/badge/nodejs-18%20--%2026-green.svg?logo=node.js&style=flat)](https://nodejs.org)
 
-A simple reader and parser of `.ini` (or `.env`) text / files for NodeJS.
+Strongly-typed reader of `.ini` and `.env` for NodeJS.
 
 ## Install
 
@@ -18,7 +18,9 @@ The API contains just two functions:
 * [readIni] - takes `.ini`/`.env`-like text content, parses it and returns a JSON object.
 * [readIniFile] - synchronously reads a text file and then forwards text into [readIni].
 
-The library supports sections, with aliases, but without nesting.
+Both functions accept a template type for strongly-typed output.
+
+The library supports sections, with aliases. 
 
 **INI file example**
 
@@ -89,8 +91,7 @@ Optional section aliases are supported: `[section "alias"]`, and those simply re
 
 ### Global Sections
 
-Section name `global` is reserved (case-insensitive), to inject variables into the global scope from anywhere inside an
-INI file. The same works for any section with `global` as alias.
+Section name `global` is reserved (case-insensitive), to inject variables into the global scope from anywhere inside an INI file. The same works for any section with `global` as alias.
 
 ### Environment Variables
 
@@ -123,7 +124,7 @@ SFTP_SRV = %SFTP_SERVER%
 SFTP_USR = %SFTP_USER%
 SFTP_PWD = %SFTP_PASSWORD%
 
-ERR_MSG = Connection %SFTP_SERVER%@%SFTP_USER% has failed 
+ERR_MSG = Connection %SFTP_USER%@%SFTP_SERVER% has failed 
 ```
 
 **Reading & Parsing:**

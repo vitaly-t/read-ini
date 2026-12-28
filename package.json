@@ -1,7 +1,7 @@
 {
   "name": "read-ini",
-  "version": "1.2.5",
-  "description": "Read and parse INI or ENV files",
+  "version": "1.2.6",
+  "description": "Strongly-typed reader of INI and ENV",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
