@@ -1,6 +1,6 @@
 .idea/
 node_modules
-coverage/
+.test-build/
 dist/
 src/*.js
 test/*.js
