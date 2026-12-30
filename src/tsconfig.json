@@ -6,7 +6,8 @@
     "declarationDir": "../dist",
     "outDir": "../dist",
     "strict": true,
-    "noUnusedLocals": true
+    "noUnusedLocals": true,
+    "types": ["node"]
   },
   "include": [
     "./**/*.ts"
