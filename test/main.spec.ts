@@ -167,6 +167,14 @@ describe('invalid sections', () => {
         assert.deepStrictEqual(result, {good: {x: '1'}});
     });
 
+    it('must preserve backslashes and brackets inside section aliases', () => {
+        const path = 'C:\\logs\\';
+        const bracketed = 'folder\\]name';
+        const result = readIni(
+            `[svc "${path}"] # comment\nx=1\n[svc "${bracketed}"]\ny=2`);
+        assert.deepStrictEqual(result, {[path]: {x: '1'}, [bracketed]: {y: '2'}});
+    });
+
     it('must restore converter metadata when a valid section follows an invalid section', () => {
         const sections: Array<{name: string, alias?: string} | undefined> = [];
         readIni('[old]\na=1\n[bad alias]\nb=2\n[new "alias"]\nc=3\n[global]\nd=4',
@@ -208,6 +216,20 @@ describe('converted values and sections', () => {
             });
         assert.deepStrictEqual(root, {port: 123});
         assert.deepStrictEqual(nested, {server: {port: 456}});
+    });
+
+    it('must expose keys from optional and nullable sections to typed converters', () => {
+        type Config = {
+            server?: {port: number},
+            database: {timeout: number} | null
+        };
+        const result = readIni<Config>('[server]\nport=456\n[database]\ntimeout=30', ({key, value}) => {
+            if (key === 'port' || key === 'timeout') {
+                return Number(value);
+            }
+            return value;
+        });
+        assert.deepStrictEqual(result, {server: {port: 456}, database: {timeout: 30}});
     });
 });
 

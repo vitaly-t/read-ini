@@ -16,7 +16,7 @@ export type INI_Section = { name: string, alias?: string };
  * The converted value is not checked against the result type.
  */
 export type INI_Key<T> = T extends object
-    ? {[K in keyof T]: K | (T[K] extends object ? INI_Key<T[K]> : never)}[keyof T]
+    ? {[K in keyof T]: K | (NonNullable<T[K]> extends object ? INI_Key<NonNullable<T[K]>> : never)}[keyof T]
     : never;
 
 export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
