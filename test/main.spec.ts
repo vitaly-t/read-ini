@@ -56,6 +56,40 @@ describe('prototype pollution', () => {
 
 const inputsFolder = './test/inputs';
 
+describe('root sections', () => {
+    it('must support [root] with case-insensitive names', () => {
+        const result = readIni('before=1\n[RoOt]\nafter=2');
+        assert.deepStrictEqual(result, {before: '1', after: '2'});
+    });
+    it('must support global and root aliases', () => {
+        const result = readIni([
+            '[section "GLOBAL"]',
+            'first=1',
+            '[section "ROOT"]',
+            'second=2'
+        ].join('\n'));
+        assert.deepStrictEqual(result, {first: '1', second: '2'});
+    });
+    it('must switch back to sections after a root section', () => {
+        const result = readIni('[a]\nx=1\n[root]\ny=2\n[z]\nw=3');
+        assert.deepStrictEqual(result, {
+            a: {x: '1'},
+            y: '2',
+            z: {w: '3'}
+        });
+    });
+    it('must omit root section metadata in the converter', () => {
+        const seen: any[] = [];
+        const result = readIni('[ROOT]\nvalue=1\n[a]\nother=2', ({key, value, section}) => {
+            seen.push({key, value, section});
+            return value;
+        });
+        assert.deepStrictEqual(result, {value: '1', a: {other: '2'}});
+        assert.strictEqual(seen[0].section, undefined);
+        assert.deepStrictEqual(seen[1].section, {name: 'a', alias: undefined});
+    });
+});
+
 describe('readIniFile', () => {
     it('must read global values', () => {
         const result = readIniFile(`${inputsFolder}/simple.ini`);
@@ -63,6 +97,17 @@ describe('readIniFile', () => {
             GREETING: 'Hello World!',
             VALUE: '123'
         });
+    });
+    it('must read root values', () => {
+        type rootType = {
+            DB_HOST: string,
+            DB_USER: string,
+            DB_PORT: string
+        };
+        const result = readIniFile<rootType>(`${inputsFolder}/complex.ini`);
+        assert.strictEqual(result.DB_HOST, 'localhost');
+        assert.strictEqual(result.DB_USER, 'guest');
+        assert.strictEqual(result.DB_PORT, '123');
     });
     it('must process sections', () => {
         const result = readIniFile(`${inputsFolder}/complex.ini`);
