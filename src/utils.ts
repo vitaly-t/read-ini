@@ -11,9 +11,7 @@ export function parseSection(line: string): {name: string, alias?: string} | nul
     let quoted = false;
     let closing = -1;
     for (let i = 1; i < line.length; i++) {
-        if (line[i] === '\\' && quoted) {
-            i++;
-        } else if (line[i] === '"') {
+        if (line[i] === '"') {
             quoted = !quoted;
         } else if (line[i] === ']' && !quoted) {
             closing = i;
