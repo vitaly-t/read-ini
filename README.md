@@ -89,6 +89,19 @@ Repeated sections are automatically extended with new key-values, while overwrit
 
 Key-values inside malformed sections are ignored.
 
+### Reporting parse issues
+
+Pass an optional third argument to `readIni` or `readIniFile` to receive ignored
+malformed lines and key-value lines skipped inside malformed sections. The callback
+receives the original line text without its line ending and its 1-based line number.
+Blank lines and comments are not reported.
+
+```ts
+readIni('valid=1\nbad key=2', undefined, (text, line) => {
+    console.warn(`Ignored line ${line}: ${text}`);
+});
+```
+
 ### Section Aliases
 
 Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.

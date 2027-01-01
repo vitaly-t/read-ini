@@ -28,9 +28,10 @@ export type INI_Key<T> = T extends object
 export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
 
 /**
- * Notification of every line recognized as invalid and thus skipped.
+ * Notification of malformed lines and key-value lines skipped inside malformed sections.
  *
- * It reports the entire text on that line, plus the line number (starts with 1).
+ * It reports the original line text without its line ending, and the 1-based line number.
+ * Blank lines and comments are not reported.
  */
 export type ParseIssueCB = (text: string, line: number) => void;
 
@@ -50,24 +51,28 @@ export type ParseIssueCB = (text: string, line: number) => void;
  *
  * @param text - text to be parsed
  * @param [cb] - value-conversion callback
- * @param [issues] - callback to receive details of every line ignored / skipped.
+ * @param [issues] - callback to receive details of ignored malformed and key-value lines.
  */
 export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>, issues?: ParseIssueCB): T {
-    const lines = text
-        .replace(/\r/g, '')
-        .split('\n')
-        .map(a => a.trim())
-        .filter(f => f.length > 0 && f[0] !== ';' && f[0] !== '#');
+    const lines = text.split('\n');
 
     const result: { [name: string]: any } = {};
     const sections = new WeakSet<object>();
     let root: any = result, section: INI_Section | undefined, invalidSection = false;
-    for (const a of lines) {
+    for (let i = 0; i < lines.length; i++) {
+        const line = i < lines.length - 1 && lines[i].endsWith('\r')
+            ? lines[i].slice(0, -1) : lines[i];
+        const a = line.replace(/\r/g, '').trim();
+        if (!a || a[0] === ';' || a[0] === '#') {
+            continue;
+        }
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
             if (!invalidSection) {
                 const key = m[1] as INI_Key<T>, value = m[2];
                 defineProp(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
+            } else {
+                issues?.(line, i + 1);
             }
         } else {
             const s = parseSection(a);
@@ -89,8 +94,11 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>, issue
                         defineProp(result, name, root);
                     }
                 }
-            } else if (a[0] === '[') {
-                invalidSection = true;
+            } else {
+                if (a[0] === '[') {
+                    invalidSection = true;
+                }
+                issues?.(line, i + 1);
             }
         }
     }
@@ -104,7 +112,7 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>, issue
  *
  * @param iniFile - file to be read and parsed
  * @param [cb] - value-conversion callback
- * @param [issues] - callback to receive details of every line ignored / skipped.
+ * @param [issues] - callback to receive details of ignored malformed and key-value lines.
  */
 export function readIniFile<T extends {}>(iniFile: string, cb?: INI_ConvertCB<T>, issues?: ParseIssueCB): T {
     const text = readFileSync(iniFile, 'utf-8');

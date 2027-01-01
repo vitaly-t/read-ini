@@ -190,6 +190,60 @@ describe('invalid sections', () => {
     });
 });
 
+describe('parse issue reporting', () => {
+    it('reports ignored lines in order with original text and physical line numbers', () => {
+        const issues: Array<[string, number]> = [];
+        const converted: string[] = [];
+        const text = [
+            '  # comment',
+            '',
+            'root=1',
+            '  bad key=2  ',
+            '[good] # comment',
+            'valid=3',
+            '  [bad alias]  ',
+            ' skipped=4 ',
+            '; comment',
+            'invalid text',
+            '[also bad]',
+            'again=5',
+            '[good]',
+            'after=6',
+            '[root]',
+            'last=7',
+            ''
+        ].join('\r\n');
+        const result = readIni(text, ({key, value}) => {
+            converted.push(key);
+            return Number(value);
+        }, (line, number) => issues.push([line, number]));
+
+        assert.deepStrictEqual(result, {root: 1, good: {valid: 3, after: 6}, last: 7});
+        assert.deepStrictEqual(converted, ['root', 'valid', 'after', 'last']);
+        assert.deepStrictEqual(issues, [
+            ['  bad key=2  ', 4],
+            ['  [bad alias]  ', 7],
+            [' skipped=4 ', 8],
+            ['invalid text', 10],
+            ['[also bad]', 11],
+            ['again=5', 12]
+        ]);
+    });
+
+    it('reports malformed lines without a converter and preserves non-line-ending characters', () => {
+        const issues: Array<[string, number]> = [];
+        assert.deepStrictEqual(readIni('bad\r key=2\nnot a key', undefined,
+            (line, number) => issues.push([line, number])), {});
+        assert.deepStrictEqual(issues, [['bad\r key=2', 1], ['not a key', 2]]);
+    });
+
+    it('propagates errors thrown by the issue callback', () => {
+        const error = new Error('issue callback failed');
+        assert.throws(() => readIni('invalid', undefined, () => { throw error; }),
+            (actual: unknown) => actual === error);
+    });
+});
+
 describe('converted values and sections', () => {
     it('must replace a converted object with a section without mutating it', () => {
         const original = Object.freeze({original: true});
@@ -299,6 +353,14 @@ describe('converted values and sections', () => {
 });
 
 describe('readIniFile', () => {
+    it('forwards the issue callback', () => {
+        const issues: Array<[string, number]> = [];
+        const result = readIniFile(`${inputsFolder}/complex.ini`, undefined,
+            (line, number) => issues.push([line, number]));
+        assert.deepStrictEqual(issues, [['garbage', 19]]);
+        assert.deepStrictEqual(result['special'], {msg: 'world'});
+    });
+
     it('must read global values', () => {
         const result = readIniFile(`${inputsFolder}/simple.ini`);
         assert.deepStrictEqual(result, {
