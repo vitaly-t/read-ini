@@ -89,9 +89,9 @@ Repeated sections are automatically extended with new key-values, while overwrit
 
 Optional section aliases are supported: `[section "alias"]`, and those simply replace the section name.
 
-### Global Sections
+### Global/Root Sections
 
-Section name `global` is reserved (case-insensitive), to inject variables into the global scope from anywhere inside an INI file. The same works for any section with `global` as alias.
+Section names `global` + `root` are reserved (case-insensitive), to inject variables into the global/root scope from anywhere inside an INI file. The same works for any section with `global`/`root` as alias.
 
 ### Environment Variables
 
@@ -135,6 +135,6 @@ const result = readIniFile('./input.ini', ({value}) => {
 });
 ```
 
-[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L36
+[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L31
 
-[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L79
+[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L75

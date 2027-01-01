@@ -11,21 +11,16 @@ export type INI_Section = { name: string, alias?: string };
 /**
  * Callback type for optional value converter used by `readIni` function.
  *
- * Note that `section` is `undefined` when it is global.
+ * Note that `section` is `undefined` when it is global / root.
  */
 export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Section }) => T;
-
-// Creates an own data property, safe for names like `__proto__`.
-function define(target: object, name: string, value: any) {
-    Object.defineProperty(target, name, {value, enumerable: true, writable: true, configurable: true});
-}
 
 /**
  * Parses an `.ini` or `.env` content, with an optional value-type converter.
  *
  * - section `[name]` namespaces are supported:
  *   - When a section appears multiple times, its inner values are extended.
- *   - Sections called `global` (case-insensitive) expose global variables.
+ *   - Sections called `global`/`root` (case-insensitive) expose root values.
  *   - Sections support aliasing: `[section "alias"]`, with the alias used as
  *     override for the section name.
  * - each variable must be in the form of `name = value`
@@ -52,7 +47,8 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
             if (s) {
                 section = {name: s[1], alias: s[3]};
                 const name = section.alias || section.name; // alias overrides name
-                if (name.toLowerCase() === 'global') {
+                const name_lc = name.toLowerCase();
+                if (name_lc === 'root' || name_lc === 'global') {
                     root = result;
                     section = undefined;
                 } else {
@@ -79,4 +75,9 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
 export function readIniFile<T extends {}>(iniFile: string, cb?: INI_ConvertCB<T>): T {
     const text = readFileSync(iniFile, 'utf-8');
     return readIni(text, cb);
+}
+
+// Creates an own data property, safe for names like `__proto__`.
+function define(target: object, name: string, value: any) {
+    Object.defineProperty(target, name, {value, enumerable: true, writable: true, configurable: true});
 }
