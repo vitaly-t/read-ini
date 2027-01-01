@@ -110,7 +110,7 @@ access = private
 **Output:**
 
 ```js
-{message: "hello", access: "private", sftp: {address: "1.2.3.4", access: "private"}}
+{message: "hello", sftp: {address: "1.2.3.4", pass: "123"}, access: "private"}
 ```
 
 ### Global / Root Sections
