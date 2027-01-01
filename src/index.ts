@@ -36,15 +36,18 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
         .filter(f => f.length > 1 && f[0] !== ';' && f[0] !== '#');
 
     const result: { [name: string]: any } = {};
-    let root: any = result, section: INI_Section | undefined;
+    let root: any = result, section: INI_Section | undefined, iis = false;
     for (const a of lines) {
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
-            const key = m[1] as keyof T, value = m[2];
-            define(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
+            if (!iis) {
+                const key = m[1] as keyof T, value = m[2];
+                define(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
+            }
         } else {
             const s = a.match(/\[\s*([\w$.-]+)\s*("(.*)")?\s*]/);
             if (s) {
+                iis = false; // we are no longer inside any invalid section
                 section = {name: s[1], alias: s[3]};
                 const name = section.alias || section.name; // alias overrides name
                 const name_lc = name.toLowerCase();
@@ -61,6 +64,8 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
                         define(result, name, root);
                     }
                 }
+            } else {
+                iis = a[0] === '['; // Inside Invalid Section
             }
         }
     }
