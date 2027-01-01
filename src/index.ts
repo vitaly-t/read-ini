@@ -16,7 +16,7 @@ type INI_StringKey<T> = T extends string | number ? `${T}` : never;
 export type INI_Key<T> = T extends object
     ? [keyof T] extends [never]
         ? string
-        : INI_StringKey<{[K in keyof T]-?: K | INI_SectionKeys<NonNullable<T[K]>>}[keyof T]>
+        : INI_StringKey<{ [K in keyof T]-?: K | INI_SectionKeys<NonNullable<T[K]>> }[keyof T]>
     : never;
 
 /**
@@ -26,6 +26,13 @@ export type INI_Key<T> = T extends object
  * The converted value is not checked against the result type.
  */
 export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
+
+/**
+ * Notification of every line recognized as invalid and thus skipped.
+ *
+ * It reports the entire text on that line, plus the line number (starts with 1).
+ */
+export type ParseIssueCB = (text: string, line: number) => void;
 
 /**
  * Parses an `.ini` or `.env` content, with an optional value-type converter.
@@ -40,9 +47,12 @@ export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI
  * - spaces surrounding `=`, `value` or section names are ignored
  * - the `value` is taken until the end of line
  * - lines that start with `;` or `#` are skipped
- * - variables after an invalid section header are skipped until the next valid section
+ *
+ * @param text - text to be parsed
+ * @param [cb] - value-conversion callback
+ * @param [issues] - callback to receive details of every line ignored / skipped.
  */
-export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
+export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>, issues?: ParseIssueCB): T {
     const lines = text
         .replace(/\r/g, '')
         .split('\n')
@@ -91,8 +101,12 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
  * Reads and parses an INI (or `./env`) file, with an optional value-type converter.
  *
  * Underneath, it just reads the file and passes the text into the `readIni` function.
+ *
+ * @param iniFile - file to be read and parsed
+ * @param [cb] - value-conversion callback
+ * @param [issues] - callback to receive details of every line ignored / skipped.
  */
-export function readIniFile<T extends {}>(iniFile: string, cb?: INI_ConvertCB<T>): T {
+export function readIniFile<T extends {}>(iniFile: string, cb?: INI_ConvertCB<T>, issues?: ParseIssueCB): T {
     const text = readFileSync(iniFile, 'utf-8');
-    return readIni(text, cb);
+    return readIni(text, cb, issues);
 }
