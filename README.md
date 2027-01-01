@@ -93,9 +93,6 @@ Key-values inside malformed sections are ignored.
 
 Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.
 
-Variables after an invalid section header, such as `[section abc]`, are ignored until the next valid section.
-Section headers may have a trailing `#` or `;` comment.
-
 **Example:**
 
 ```ini
