@@ -262,7 +262,13 @@ describe('converted values and sections', () => {
     });
 
     it('must accept typed converters returning values rather than result objects', () => {
-        const root = readIni<{port: number}>('port=123', ({value}) => Number(value));
+        const root = readIni<{port: number}>('port=123', ({value}) => {
+            const text: string = value;
+            // @ts-expect-error The input value is a string, not a number.
+            const number: number = value;
+            void number;
+            return Number(text);
+        });
         const nested = readIni<{server: {port: number}}>(
             '[server]\nport=456', ({key, value}) => {
                 assert.ok(key === 'server' || key === 'port');

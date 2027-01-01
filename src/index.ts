@@ -25,7 +25,7 @@ export type INI_Key<T> = T extends object
  * Note that `section` is `undefined` when it is global / root.
  * The converted value is not checked against the result type.
  */
-export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
+export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: string, section?: INI_Section }) => unknown;
 
 /**
  * Notification of malformed lines and key-value lines skipped inside malformed sections.
