@@ -40,7 +40,6 @@ export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI
  * - spaces surrounding `=`, `value` or section names are ignored
  * - the `value` is taken until the end of line
  * - lines that start with `;` or `#` are skipped
- * - variables after an invalid section header are skipped until the next valid section
  */
 export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
     const lines = text
