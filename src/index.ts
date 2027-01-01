@@ -14,7 +14,11 @@ export type INI_Section = { name: string, alias?: string };
  * Note that `section` is `undefined` when it is global / root.
  * The converted value is not checked against the result type.
  */
-export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Section }) => unknown;
+export type INI_Key<T> = T extends object
+    ? {[K in keyof T]: K | (T[K] extends object ? INI_Key<T[K]> : never)}[keyof T]
+    : never;
+
+export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
 
 /**
  * Parses an `.ini` or `.env` content, with an optional value-type converter.
@@ -45,14 +49,14 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
             if (!invalidSection) {
-                const key = m[1] as keyof T, value = m[2];
+                const key = m[1] as INI_Key<T>, value = m[2];
                 define(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
             }
         } else {
-            const s = a.match(/^\[\s*([\w$.-]+)\s*("(.*)")?\s*](?:\s*[;#].*)?$/);
+            const s = parseSection(a);
             if (s) {
                 invalidSection = false;
-                section = {name: s[1], alias: s[3]};
+                section = {name: s.name, alias: s.alias};
                 const name = section.alias || section.name; // alias overrides name
                 const name_lc = name.toLowerCase();
                 if (name_lc === 'root' || name_lc === 'global') {
@@ -89,4 +93,39 @@ export function readIniFile<T extends {}>(iniFile: string, cb?: INI_ConvertCB<T>
 // Creates an own data property, safe for names like `__proto__`.
 function define(target: object, name: string, value: any) {
     Object.defineProperty(target, name, {value, enumerable: true, writable: true, configurable: true});
+}
+
+function parseSection(line: string): {name: string, alias?: string} | null {
+    if (line[0] !== '[') {
+        return null;
+    }
+
+    let quoted = false;
+    let closing = -1;
+    for (let i = 1; i < line.length; i++) {
+        if (line[i] === '\\' && quoted) {
+            i++;
+        } else if (line[i] === '"') {
+            quoted = !quoted;
+        } else if (line[i] === ']' && !quoted) {
+            closing = i;
+            break;
+        }
+    }
+    if (closing < 0) {
+        return null;
+    }
+
+    const trailing = line.slice(closing + 1).trim();
+    if (trailing && trailing[0] !== '#' && trailing[0] !== ';') {
+        return null;
+    }
+
+    const body = line.slice(1, closing).trim();
+    const match = body.match(/^([\w$.-]+)(?:\s+"([^"]*)")?\s*$/);
+    if (!match) {
+        return null;
+    }
+
+    return {name: match[1], alias: match[2]};
 }

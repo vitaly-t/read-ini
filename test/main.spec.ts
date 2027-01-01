@@ -162,6 +162,11 @@ describe('invalid sections', () => {
         assert.deepStrictEqual(result, {first: {x: '1'}, alias: {y: '2'}});
     });
 
+    it('must ignore comment content after an aliased section header', () => {
+        const result = readIni('[svc "good"] # [example "bad"]\nx=1');
+        assert.deepStrictEqual(result, {good: {x: '1'}});
+    });
+
     it('must restore converter metadata when a valid section follows an invalid section', () => {
         const sections: Array<{name: string, alias?: string} | undefined> = [];
         readIni('[old]\na=1\n[bad alias]\nb=2\n[new "alias"]\nc=3\n[global]\nd=4',
@@ -197,7 +202,10 @@ describe('converted values and sections', () => {
     it('must accept typed converters returning values rather than result objects', () => {
         const root = readIni<{port: number}>('port=123', ({value}) => Number(value));
         const nested = readIni<{server: {port: number}}>(
-            '[server]\nport=456', ({value}) => Number(value));
+            '[server]\nport=456', ({key, value}) => {
+                assert.ok(key === 'server' || key === 'port');
+                return Number(value);
+            });
         assert.deepStrictEqual(root, {port: 123});
         assert.deepStrictEqual(nested, {server: {port: 456}});
     });
