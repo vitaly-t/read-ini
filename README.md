@@ -87,11 +87,29 @@ Repeated sections are automatically extended with new key-values, while overwrit
 
 ### Section Aliases
 
-Optional section aliases are supported: `[section "alias"]`, and those simply replace the section name.
+Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.
+
+**Example:**
+
+```ini
+message = hello
+[server "sftp"]
+address = 1.2.3.4
+[auth "sftp"]
+pass = 123
+[misc "root"]
+access = private 
+```
+
+**Output:**
+
+```js
+{message: "hello", access: "private", sftp: {address: "1.2.3.4", access: "private"}}
+```
 
 ### Global / Root Sections
 
-Section names `global` + `root` are reserved (case-insensitive), to inject variables into the global/root scope from anywhere inside an INI file. The same works for any section with `global`/`root` as alias.
+Section names `global` + `root` are reserved (case-insensitive), to inject variables into the global / root scope from anywhere inside an INI file. The same works for any section with `global`/`root` as alias.
 
 ### Environment Variables
 
