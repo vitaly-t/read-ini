@@ -23,6 +23,7 @@ export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Se
  *   - Sections called `global`/`root` (case-insensitive) expose root values.
  *   - Sections support aliasing: `[section "alias"]`, with the alias used as
  *     override for the section name.
+ *   - Key-values inside malformed sections are ignored.
  * - each variable must be in the form of `name = value`
  * - spaces surrounding `=`, `value` or section names are ignored
  * - the `value` is taken until the end of line

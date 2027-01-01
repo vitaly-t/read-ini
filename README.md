@@ -85,6 +85,8 @@ Repeated keys-values simply overwrite preceding values.
 
 Repeated sections are automatically extended with new key-values, while overwriting the ones repeated.
 
+Key-values inside malformed sections are ignored.
+
 ### Section Aliases
 
 Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.
@@ -155,6 +157,6 @@ const result = readIniFile('./input.ini', ({value}) => {
 });
 ```
 
-[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L31
+[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L33
 
-[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L75
+[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L82
