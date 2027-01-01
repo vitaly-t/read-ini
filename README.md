@@ -89,6 +89,8 @@ Repeated sections are automatically extended with new key-values, while overwrit
 
 Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.
 
+Variables after an invalid section header, such as `[section abc]`, are ignored until the next valid section.
+
 **Example:**
 
 ```ini

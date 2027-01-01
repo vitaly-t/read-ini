@@ -27,27 +27,28 @@ export type INI_ConvertCB<T> = (cb: { key: keyof T, value: any, section?: INI_Se
  * - spaces surrounding `=`, `value` or section names are ignored
  * - the `value` is taken until the end of line
  * - lines that start with `;` or `#` are skipped
+ * - variables after an invalid section header are skipped until the next valid section
  */
 export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
     const lines = text
         .replace(/\r/g, '')
         .split('\n')
         .map(a => a.trim())
-        .filter(f => f.length > 1 && f[0] !== ';' && f[0] !== '#');
+        .filter(f => f.length > 0 && f[0] !== ';' && f[0] !== '#');
 
     const result: { [name: string]: any } = {};
-    let root: any = result, section: INI_Section | undefined, iis = false;
+    let root: any = result, section: INI_Section | undefined, invalidSection = false;
     for (const a of lines) {
         const m = a.match(/^\s*([\w$.-]+)\s*=\s*(.*)/);
         if (m) {
-            if (!iis) {
+            if (!invalidSection) {
                 const key = m[1] as keyof T, value = m[2];
                 define(root, key as string, typeof cb === 'function' ? cb({key, value, section}) : value);
             }
         } else {
             const s = a.match(/\[\s*([\w$.-]+)\s*("(.*)")?\s*]/);
             if (s) {
-                iis = false; // we are no longer inside any invalid section
+                invalidSection = false;
                 section = {name: s[1], alias: s[3]};
                 const name = section.alias || section.name; // alias overrides name
                 const name_lc = name.toLowerCase();
@@ -64,8 +65,8 @@ export function readIni<T extends {}>(text: string, cb?: INI_ConvertCB<T>): T {
                         define(result, name, root);
                     }
                 }
-            } else {
-                iis = a[0] === '['; // Inside Invalid Section
+            } else if (a[0] === '[') {
+                invalidSection = true;
             }
         }
     }

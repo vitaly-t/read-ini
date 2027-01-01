@@ -90,6 +90,81 @@ describe('root sections', () => {
     });
 });
 
+describe('invalid sections', () => {
+    const invalidHeaders = [
+        '[section abc]',
+        "[section 'abc']",
+        '[section "abc]',
+        '[section "abc" extra]',
+        '[!section]',
+        '[]',
+        '[section',
+        '['
+    ];
+
+    for (const header of invalidHeaders) {
+        it(`must skip variables after ${header} until a valid section`, () => {
+            const seen: string[] = [];
+            const result = readIni([
+                'top=1',
+                '[previous]',
+                'before=2',
+                header,
+                'ignored=3',
+                'garbage',
+                'x',
+                'bad key=ignored',
+                '# comment',
+                '; comment',
+                '',
+                'also_ignored=4',
+                '[previous]',
+                'after=5',
+                '[misc "root"]',
+                'root_value=6'
+            ].join('\n'), ({key, value}) => {
+                seen.push(String(key));
+                return value;
+            });
+            assert.deepStrictEqual(result, {
+                top: '1',
+                previous: {before: '2', after: '5'},
+                root_value: '6'
+            });
+            assert.deepStrictEqual(seen, ['top', 'before', 'after', 'root_value']);
+        });
+    }
+
+    it('must skip variables after an invalid section at the root until a valid section', () => {
+        const result = readIni('before=1\n[section abc]\nignored=2\n[root]\nafter=3');
+        assert.deepStrictEqual(result, {before: '1', after: '3'});
+    });
+
+    it('must continue skipping variables across consecutive invalid sections', () => {
+        const result = readIni('[bad alias]\nx=1\n[also bad]\ny=2\n[valid "alias"]\nz=3');
+        assert.deepStrictEqual(result, {alias: {z: '3'}});
+    });
+
+    it('must not treat comments or unrelated garbage as invalid section headers', () => {
+        const result = readIni('[valid]\nbefore=1\n# [bad alias]\n; [bad alias]\ngarbage\nafter=2');
+        assert.deepStrictEqual(result, {valid: {before: '1', after: '2'}});
+    });
+
+    it('must restore converter metadata when a valid section follows an invalid section', () => {
+        const sections: Array<{name: string, alias?: string} | undefined> = [];
+        readIni('[old]\na=1\n[bad alias]\nb=2\n[new "alias"]\nc=3\n[global]\nd=4',
+            ({value, section}) => {
+                sections.push(section);
+                return value;
+            });
+        assert.deepStrictEqual(sections, [
+            {name: 'old', alias: undefined},
+            {name: 'new', alias: 'alias'},
+            undefined
+        ]);
+    });
+});
+
 describe('readIniFile', () => {
     it('must read global values', () => {
         const result = readIniFile(`${inputsFolder}/simple.ini`);
