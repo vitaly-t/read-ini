@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {readIni, readIniFile} from '../src';
+import {INI_Key, readIni, readIniFile} from '../src';
 
 describe('prototype pollution', () => {
     const toStringBefore = Object.prototype.toString;
@@ -231,6 +231,71 @@ describe('converted values and sections', () => {
         });
         assert.deepStrictEqual(result, {server: {port: 456}, database: {timeout: 30}});
     });
+
+    it('must provide string keys to converters without a result type', () => {
+        const keys: string[] = [];
+        const result = readIni('root=1\n[server]\nport=2', ({key, value}) => {
+            keys.push(key.toUpperCase());
+            return value;
+        });
+        assert.deepStrictEqual(keys, ['ROOT', 'PORT']);
+        assert.deepStrictEqual(result, {root: '1', server: {port: '2'}});
+    });
+
+    it('must not include undefined in optional section keys', () => {
+        type Config = {server?: {port: number}, database: {timeout: number} | null};
+        const keys: string[] = [];
+        const result = readIni<Config>('[server]\nport=456\n[database]\ntimeout=30', ({key, value}) => {
+            keys.push(key.toUpperCase());
+            return Number(value);
+        });
+        assert.deepStrictEqual(keys, ['PORT', 'TIMEOUT']);
+        assert.deepStrictEqual(result, {server: {port: 456}, database: {timeout: 30}});
+    });
+
+    it('must support recursive result types in converters', () => {
+        type Config = {name: string, child: Config};
+        const result = readIni<Config>('name=hello\n[child]\nname=world', ({key, value}) =>
+            key === 'name' ? value.toUpperCase() : value);
+        assert.deepStrictEqual(result, {name: 'HELLO', child: {name: 'WORLD'}});
+    });
+
+    it('must expose union, numeric and arbitrary section keys as strings', () => {
+        type Config = {
+            server: {port: number} | {host: string} | null,
+            codes: {80: string},
+            extra: Record<string, string>
+        };
+        const keys: string[] = [];
+        const result = readIni<Config>(
+            '[server]\nport=80\nhost=localhost\n[codes]\n80=http\n[extra]\nother=value',
+            ({key, value}) => {
+                keys.push(key.toUpperCase());
+                return key === 'port' ? Number(value) : value;
+            });
+        assert.deepStrictEqual(keys, ['PORT', 'HOST', '80', 'OTHER']);
+        assert.deepStrictEqual(result, {
+            server: {port: 80, host: 'localhost'},
+            codes: {'80': 'http'},
+            extra: {other: 'value'}
+        });
+    });
+
+    it('must accept string keys when a converted value has an any type', () => {
+        type Config = {value: any};
+        const result = readIni<Config>('value=hello', ({key, value}) =>
+            key.toUpperCase() === 'VALUE' ? value : null);
+        assert.deepStrictEqual(result, {value: 'hello'});
+    });
+
+    it('must retain specific keys for typed converters', () => {
+        type Keys = INI_Key<{server?: {port: number}}>;
+        const valid: Keys[] = ['server', 'port'];
+        // @ts-expect-error Keys outside the declared root and section are not allowed.
+        const invalid: Keys = 'unrelated';
+        void invalid;
+        assert.deepStrictEqual(valid, ['server', 'port']);
+    });
 });
 
 describe('readIniFile', () => {
@@ -240,6 +305,11 @@ describe('readIniFile', () => {
             GREETING: 'Hello World!',
             VALUE: '123'
         });
+    });
+    it('must provide string keys to converters without a result type', () => {
+        const result = readIniFile(`${inputsFolder}/simple.ini`, ({key, value}) =>
+            key.toLowerCase() === 'value' ? Number(value) : value);
+        assert.deepStrictEqual(result, {GREETING: 'Hello World!', VALUE: 123});
     });
     it('must read root values', () => {
         type rootType = {
