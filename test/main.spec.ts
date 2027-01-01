@@ -97,6 +97,8 @@ describe('invalid sections', () => {
         '[section "abc]',
         '[section "abc" extra]',
         '[!section]',
+        '[broken [root]]',
+        '[section] trailing text',
         '[]',
         '[section',
         '['
@@ -150,6 +152,16 @@ describe('invalid sections', () => {
         assert.deepStrictEqual(result, {valid: {before: '1', after: '2'}});
     });
 
+    it('must not treat a section embedded in garbage as a valid header', () => {
+        const result = readIni('[bad alias]\nx=1\ngarbage [root]\ny=2\n[valid]\nz=3');
+        assert.deepStrictEqual(result, {valid: {z: '3'}});
+    });
+
+    it('must accept comments after valid section headers', () => {
+        const result = readIni('[first] # comment\nx=1\n[second "alias"] ; comment\ny=2');
+        assert.deepStrictEqual(result, {first: {x: '1'}, alias: {y: '2'}});
+    });
+
     it('must restore converter metadata when a valid section follows an invalid section', () => {
         const sections: Array<{name: string, alias?: string} | undefined> = [];
         readIni('[old]\na=1\n[bad alias]\nb=2\n[new "alias"]\nc=3\n[global]\nd=4',
@@ -162,6 +174,32 @@ describe('invalid sections', () => {
             {name: 'new', alias: 'alias'},
             undefined
         ]);
+    });
+});
+
+describe('converted values and sections', () => {
+    it('must replace a converted object with a section without mutating it', () => {
+        const original = Object.freeze({original: true});
+        const result = readIni('service=value\n[service]\nx=1\n[service]\ny=2', ({value}) =>
+            value === 'value' ? original : value);
+        assert.deepStrictEqual(result, {service: {x: '1', y: '2'}});
+        assert.deepStrictEqual(original, {original: true});
+    });
+
+    it('must replace a section overwritten by a converted object', () => {
+        const original = {original: true};
+        const result = readIni('[service]\nx=1\n[root]\nservice=value\n[service]\ny=2', ({value}) =>
+            value === 'value' ? original : value);
+        assert.deepStrictEqual(result, {service: {y: '2'}});
+        assert.deepStrictEqual(original, {original: true});
+    });
+
+    it('must accept typed converters returning values rather than result objects', () => {
+        const root = readIni<{port: number}>('port=123', ({value}) => Number(value));
+        const nested = readIni<{server: {port: number}}>(
+            '[server]\nport=456', ({value}) => Number(value));
+        assert.deepStrictEqual(root, {port: 123});
+        assert.deepStrictEqual(nested, {server: {port: 456}});
     });
 });
 

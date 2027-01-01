@@ -57,6 +57,7 @@ readIniFile('./file.ini'); //=> JSON object
 ### Value-type conversion
 
 You can pass in an optional callback, as the second parameter, to convert values.
+The result type is not checked against the values returned by the callback.
 
 ```ts
 readIniFile('./file.ini', ({key, value, section}) => {
@@ -92,6 +93,7 @@ Key-values inside malformed sections are ignored.
 Optional section aliases are supported: `[section "alias"]`. The alias simply replaces the section name, and it is there to allow extra flexibility in how to structure sections.
 
 Variables after an invalid section header, such as `[section abc]`, are ignored until the next valid section.
+Section headers may have a trailing `#` or `;` comment.
 
 **Example:**
 
