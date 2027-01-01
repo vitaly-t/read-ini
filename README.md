@@ -89,7 +89,7 @@ Repeated sections are automatically extended with new key-values, while overwrit
 
 Optional section aliases are supported: `[section "alias"]`, and those simply replace the section name.
 
-### Global/Root Sections
+### Global / Root Sections
 
 Section names `global` + `root` are reserved (case-insensitive), to inject variables into the global/root scope from anywhere inside an INI file. The same works for any section with `global`/`root` as alias.
 
