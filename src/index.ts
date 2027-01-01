@@ -9,16 +9,22 @@ import {defineProp, parseSection} from './utils';
  */
 export type INI_Section = { name: string, alias?: string };
 
+type INI_SectionKeys<T> = T extends object ? keyof T : never;
+type INI_StringKey<T> = T extends string | number ? `${T}` : never;
+
+/** Keys at the root and inside sections, where parsed keys are always strings. */
+export type INI_Key<T> = T extends object
+    ? [keyof T] extends [never]
+        ? string
+        : INI_StringKey<{[K in keyof T]-?: K | INI_SectionKeys<NonNullable<T[K]>>}[keyof T]>
+    : never;
+
 /**
  * Callback type for optional value converter used by `readIni` function.
  *
  * Note that `section` is `undefined` when it is global / root.
  * The converted value is not checked against the result type.
  */
-export type INI_Key<T> = T extends object
-    ? {[K in keyof T]: K | (NonNullable<T[K]> extends object ? INI_Key<NonNullable<T[K]>> : never)}[keyof T]
-    : never;
-
 export type INI_ConvertCB<T> = (cb: { key: INI_Key<T>, value: any, section?: INI_Section }) => unknown;
 
 /**

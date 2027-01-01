@@ -58,6 +58,7 @@ readIniFile('./file.ini'); //=> JSON object
 
 You can pass in an optional callback, as the second parameter, to convert values.
 The result type is not checked against the values returned by the callback.
+Converter keys are strings; with a result type, their type includes root and section keys.
 
 ```ts
 readIniFile('./file.ini', ({key, value, section}) => {
