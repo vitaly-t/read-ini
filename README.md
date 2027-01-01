@@ -170,6 +170,6 @@ const result = readIniFile('./input.ini', ({value}) => {
 });
 ```
 
-[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts
+[readIni]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L56
 
-[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts
+[readIniFile]:https://github.com/vitaly-t/read-ini/blob/main/src/index.ts#L117
